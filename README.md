@@ -1,0 +1,179 @@
+# Meeting Intelligence Assistant
+
+An audio-processing project that combines automatic speech recognition, voice activity detection, and speaker diarization to generate speaker-labelled transcripts from audio recordings.
+
+## Features
+
+- **Speech Recognition:** Uses Wav2Vec2 (Base 960h) to convert speech into text.
+- **Voice Activity Detection:** Uses Silero VAD to identify speech regions and timestamps.
+- **Speaker Diarization:** Uses pyannote.audio to identify speaker turns and assign speaker labels.
+- **Integrated Pipeline:** Combines VAD, ASR, and diarization into a single audio-processing workflow.
+- **Evaluation:** Includes word error rate (WER) evaluation and synthetic noise robustness experiments.
+
+## Architecture
+
+Audio Input
+    |
+    v
+Speech Activity Detection (Silero VAD)
+    |
+    v
+Speaker Diarization (pyannote.audio)
+    |
+    v
+Speech Recognition (Wav2Vec2)
+    |
+    v
+Speaker-labelled Transcript
+
+The pipeline associates each detected speech segment with the speaker segment having the greatest temporal overlap.
+
+## Tech Stack
+
+- Python
+- PyTorch
+- Hugging Face Transformers
+- Wav2Vec2
+- Silero VAD
+- pyannote.audio
+- Librosa
+- NumPy
+- SoundFile
+- jiwer
+
+## Project Structure
+
+meeting-intelligence-assistant/
+|-- models/
+|   |-- wav2vec_asr.py
+|   |-- vad.py
+|   |-- diarization.py
+|-- evaluation/
+|   |-- evaluate_dataset.py
+|   |-- evaluate_vad.py
+|   |-- noise_robustness.py
+|   |-- wer.py
+|-- data/
+|   |-- raw/
+|   |-- processed/
+|-- meeting_pipeline.py
+|-- create_multispeaker_test.py
+|-- test_asr.py
+|-- test_vad.py
+|-- test_vad_asr.py
+|-- test_diarization.py
+|-- requirements.txt
+|-- README.md
+
+## Dataset
+
+Experiments were conducted using the LibriSpeech dev-clean dataset.
+
+The dataset and generated audio files are not included in this repository.
+
+## Experiments and Results
+
+### Speech Recognition
+
+Evaluated Wav2Vec2 on a subset of 20 LibriSpeech recordings.
+
+- Observed WER: **2.97%**
+
+### Synthetic Noise Robustness
+
+Evaluated ASR performance using clean audio and artificially added Gaussian noise.
+
+| Condition | WER |
+|---|---:|
+| Clean | 5.36% |
+| 20 dB SNR | 6.47% |
+| 10 dB SNR | 23.21% |
+| 5 dB SNR | 73.21% |
+
+The results show that recognition error increases as synthetic noise becomes stronger.
+
+### Voice Activity Detection
+
+- Tested on 20 recordings.
+- Detected 47 speech segments in total.
+- Average detected segments per recording: 2.35.
+
+### Speaker Diarization
+
+Tested on a controlled recording created by concatenating audio from three different LibriSpeech speakers, with one-second silences between recordings.
+
+- Three distinct speaker labels were detected.
+- The test demonstrates speaker-turn detection on concatenated speech, not natural overlapping conversation.
+
+### Integrated Pipeline
+
+Successfully integrated Silero VAD, Wav2Vec2 ASR, and pyannote speaker diarization into one executable pipeline.
+
+Tested on a LibriSpeech recording, producing a timestamped, speaker-labelled transcript.
+
+## Setup
+
+### 1. Clone the repository
+
+```bash
+git clone YOUR_REPOSITORY_URL
+cd meeting-intelligence-assistant
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
+python -m venv venv
+```
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Download LibriSpeech dev-clean
+
+Download and extract the LibriSpeech dev-clean dataset, then place it under:
+
+```text
+data/raw/LibriSpeech/dev-clean/
+```
+
+### 5. Configure Hugging Face access
+
+The pyannote speaker diarization model requires access to the gated model:
+
+`pyannote/speaker-diarization-community-1`
+
+Accept its model conditions on Hugging Face and authenticate locally using:
+
+```bash
+hf auth login
+```
+
+Never commit your Hugging Face access token.
+
+### 6. Run the pipeline
+
+```bash
+python meeting_pipeline.py
+```
+
+## Current Limitations and Future Work
+
+- Evaluate diarization quantitatively using diarization error rate (DER).
+- Test on natural multi-speaker meeting recordings.
+- Investigate overlapping speech, accents, and real-world background noise.
+- Integrate an instruction-tuned language model for meeting summaries and action-item extraction.
+- Export structured transcripts in JSON format.
+
+## Notes
+
+The reported metrics are from specific subsets and controlled experiments, not benchmarks on the complete LibriSpeech dataset or real-world meeting recordings.

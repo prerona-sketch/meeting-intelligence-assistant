@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Downloaded datasets and generated audio
+data/raw/
+data/processed/
+
+# Pretrained model weights
+wav2vec2-base-960h/
+
+# Hugging Face cache
+.cache/
+*.lock
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example

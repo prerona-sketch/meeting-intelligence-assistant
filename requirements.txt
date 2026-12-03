@@ -1,0 +1,12 @@
+torch==2.15.0
+torchaudio==2.11.1
+transformers==5.25.0
+huggingface_hub==2.5.0
+safetensors==0.8.0
+numpy==2.5.5
+librosa==1.0.1
+soundfile==0.14.0
+scipy==1.18.1
+jiwer==4.0.0
+silero-vad==6.3
+pyannote.audio==4.1.0
