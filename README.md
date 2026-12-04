@@ -8,8 +8,7 @@ An audio-processing project that combines automatic speech recognition, voice ac
 - **Voice Activity Detection:** Uses Silero VAD to identify speech regions and timestamps.
 - **Speaker Diarization:** Uses pyannote.audio to identify speaker turns and assign speaker labels.
 - **Integrated Pipeline:** Combines VAD, ASR, and diarization into a single audio-processing workflow.
-- **Evaluation:** Includes word error rate (WER) evaluation, synthetic noise robustness experiments, and Diarization Error Rate (DER) evaluation. Achieved 8.21% DER on a controlled three-speaker LibriSpeech test.
-
+- **Evaluation:** Includes word error rate (WER) evaluation, synthetic noise robustness experiments, and Diarization Error Rate (DER) evaluation. Achieved 8.21% DER on a controlled three-speaker LibriSpeech test, with 25.13 seconds of processing time (excluding model initialization).
 ## Architecture
 
 Audio Input

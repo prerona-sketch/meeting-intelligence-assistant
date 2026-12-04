@@ -1,5 +1,6 @@
 from pathlib import Path
 import librosa
+import time
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -55,7 +56,14 @@ from models.diarization import SpeakerDiarizer
 audio_path = "data/processed/multispeaker_test.wav"
 
 diarizer = SpeakerDiarizer()
+
+start_time = time.time()
 predicted_segments = diarizer.diarize(audio_path)
+end_time = time.time()
+
+inference_time = end_time - start_time
+
+print(f"\nDiarization inference time: {inference_time:.2f} seconds")
 
 # Create hypothesis annotation
 hypothesis = Annotation()
