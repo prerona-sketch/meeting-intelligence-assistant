@@ -116,7 +116,7 @@ Tested on a LibriSpeech recording, producing a timestamped, speaker-labelled tra
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/prerona-sketch/meeting-intelligence-assistant.git
 cd meeting-intelligence-assistant
 ```
 
