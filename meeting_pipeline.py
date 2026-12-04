@@ -1,7 +1,7 @@
-
 from pathlib import Path
 import librosa
 import torch
+import json
 
 from models.vad import VoiceActivityDetector
 from models.wav2vec_asr import Wav2Vec2ASR
@@ -128,3 +128,11 @@ if __name__ == "__main__":
         )
 
     print("\nTotal transcript segments:", len(results))
+    output_path = Path("data/processed/meeting_transcript.json")
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(output_path, "w", encoding="utf-8") as file:
+        json.dump(results, file, indent=4)
+
+    print(f"\nTranscript saved to: {output_path}")
