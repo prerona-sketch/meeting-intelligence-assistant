@@ -8,7 +8,7 @@ An audio-processing project that combines automatic speech recognition, voice ac
 - **Voice Activity Detection:** Uses Silero VAD to identify speech regions and timestamps.
 - **Speaker Diarization:** Uses pyannote.audio to identify speaker turns and assign speaker labels.
 - **Integrated Pipeline:** Combines VAD, ASR, and diarization into a single audio-processing workflow.
-- **Evaluation:** Includes word error rate (WER) evaluation, synthetic noise robustness experiments, and Diarization Error Rate (DER) evaluation. Achieved 8.21% DER on a controlled three-speaker LibriSpeech test, with 25.13 seconds of processing time (excluding model initialization).
+- **Evaluation:** Includes WER, synthetic noise robustness, and DER evaluation. Achieved 8.21% DER on a controlled three-speaker LibriSpeech test and 9.60% DER on annotated regions of a real AMI meeting recording.
 - **Transcript Export:** Saves timestamped, speaker-labelled transcripts in both JSON and CSV formats.
 ## Architecture
 
@@ -53,6 +53,8 @@ meeting-intelligence-assistant/
 |   |-- evaluate_vad.py
 |   |-- noise_robustness.py
 |   |-- wer.py
+|   |-- evaluate_der.py
+|   |-- evaluate_ami_der.py
 |-- data/
 |   |-- raw/
 |   |-- processed/
@@ -100,10 +102,27 @@ The results show that recognition error increases as synthetic noise becomes str
 
 ### Speaker Diarization
 
+#### Controlled LibriSpeech Test
+
 Tested on a controlled recording created by concatenating audio from three different LibriSpeech speakers, with one-second silences between recordings.
 
 - Three distinct speaker labels were detected.
-- The test demonstrates speaker-turn detection on concatenated speech, not natural overlapping conversation.
+- Achieved 8.21% Diarization Error Rate (DER).
+- Processing time: 25.13 seconds, excluding model initialization.
+- This test evaluates speaker-turn detection on concatenated speech, not natural overlapping conversation.
+
+#### AMI Meeting Recording
+
+Evaluated the pyannote diarization model on the ES2002a meeting recording from the AMI corpus.
+
+- Reference speakers: 4.
+- Predicted speakers: 4.
+- Reference segments: 236.
+- Predicted segments: 355.
+- Achieved 9.60% DER on regions covered by the word-level reference annotations.
+- Diarization inference time: 1045.36 seconds, excluding model initialization.
+
+Note: The AMI evaluation uses only regions covered by the available word-level RTTM annotations, not the entire meeting timeline. The result should not be interpreted as full-recording DER.
 
 ### Integrated Pipeline
 
