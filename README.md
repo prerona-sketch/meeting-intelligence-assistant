@@ -9,6 +9,7 @@ An audio-processing project that combines automatic speech recognition, voice ac
 - **Speaker Diarization:** Uses pyannote.audio to identify speaker turns and assign speaker labels.
 - **Integrated Pipeline:** Combines VAD, ASR, and diarization into a single audio-processing workflow.
 - **Evaluation:** Includes word error rate (WER) evaluation, synthetic noise robustness experiments, and Diarization Error Rate (DER) evaluation. Achieved 8.21% DER on a controlled three-speaker LibriSpeech test, with 25.13 seconds of processing time (excluding model initialization).
+- **Transcript Export:** Saves timestamped, speaker-labelled transcripts in both JSON and CSV formats.
 ## Architecture
 
 Audio Input
@@ -162,16 +163,15 @@ Never commit your Hugging Face access token.
 ### 6. Run the pipeline
 
 ```bash
-python meeting_pipeline.py
+python meeting_pipeline.py "data/raw/LibriSpeech/dev-clean/1272/128104/1272-128104-0000.flac"
 ```
 
 ## Current Limitations and Future Work
 
-- Evaluate diarization quantitatively using diarization error rate (DER).
-- Test on natural multi-speaker meeting recordings.
+- Improve transcript punctuation and sentence reconstruction.
+- Evaluate on natural multi-speaker meeting recordings.
 - Investigate overlapping speech, accents, and real-world background noise.
 - Integrate an instruction-tuned language model for meeting summaries and action-item extraction.
-- Export structured transcripts in JSON format.
 
 ## Notes
 
