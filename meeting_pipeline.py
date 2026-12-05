@@ -2,6 +2,8 @@ from pathlib import Path
 import librosa
 import torch
 import json
+import argparse
+import csv
 
 from models.vad import VoiceActivityDetector
 from models.wav2vec_asr import Wav2Vec2ASR
@@ -72,6 +74,13 @@ class MeetingPipeline:
             transcription = self.asr.processor.batch_decode(
                 predicted_ids
             )[0]
+            transcription = transcription.strip().lower()
+
+            if transcription:
+                transcription = transcription[0].upper() + transcription[1:]
+
+                if transcription[-1] not in ".!?":
+                    transcription += "."
 
             # Step 4: Assign speaker using maximum time overlap
             best_speaker = "UNKNOWN"
@@ -101,14 +110,25 @@ class MeetingPipeline:
 
 if __name__ == "__main__":
 
-    DATASET_PATH = Path("./data/raw/LibriSpeech/dev-clean")
+    parser = argparse.ArgumentParser(
+        description="Meeting Intelligence Assistant"
+    )
 
-    audio_files = sorted(DATASET_PATH.rglob("*.flac"))
+    parser.add_argument(
+        "audio",
+        type=str,
+        help="Path to the input audio file (.wav, .mp3, .flac)"
+    )
 
-    if not audio_files:
-        raise FileNotFoundError("No FLAC audio files found!")
+    args = parser.parse_args()
 
-    audio_path = audio_files[0]
+    audio_path = Path(args.audio)
+
+    if not audio_path.exists():
+        raise FileNotFoundError(f"Audio file not found: {audio_path}")
+
+    if audio_path.suffix.lower() not in [".wav", ".mp3", ".flac"]:
+        raise ValueError("Supported formats: WAV, MP3, FLAC")
 
     print("Processing:", audio_path)
 
@@ -128,11 +148,23 @@ if __name__ == "__main__":
         )
 
     print("\nTotal transcript segments:", len(results))
-    output_path = Path("data/processed/meeting_transcript.json")
 
+    output_path = Path("data/processed") / f"{audio_path.stem}_transcript.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(output_path, "w", encoding="utf-8") as file:
         json.dump(results, file, indent=4)
 
     print(f"\nTranscript saved to: {output_path}")
+    csv_path = Path("data/processed") / f"{audio_path.stem}_transcript.csv"
+
+    with open(csv_path, "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(
+            file,
+            fieldnames=["start", "end", "speaker", "text"]
+        )
+
+        writer.writeheader()
+        writer.writerows(results)
+
+    print(f"CSV transcript saved to: {csv_path}")
