@@ -79,7 +79,7 @@ The dataset and generated audio files are not included in this repository.
 
 Evaluated Wav2Vec2 on a subset of 20 LibriSpeech recordings.
 
-- Observed WER: **2.97%**
+- Earlier run on 20 unsorted files: 2.97% WER. To be re-measured on a sorted, larger subset (`python evaluation/evaluate_dataset.py 500`).
 
 ### Synthetic Noise Robustness
 
@@ -122,7 +122,7 @@ Evaluated the pyannote diarization model on the ES2002a meeting recording from t
 - Achieved 9.60% DER on regions covered by the word-level reference annotations.
 - Diarization inference time: 1045.36 seconds, excluding model initialization.
 
-Note: The AMI evaluation uses only regions covered by the available word-level RTTM annotations, not the entire meeting timeline. The result should not be interpreted as full-recording DER.
+Note: The AMI evaluation uses only regions covered by the available word-level RTTM annotations, not the entire meeting timeline, so false alarms outside those regions are not counted. The result should not be interpreted as full-recording DER.
 
 ### Integrated Pipeline
 
@@ -179,6 +179,8 @@ hf auth login
 
 Never commit your Hugging Face access token.
 
+The Wav2Vec2 model downloads automatically on first run.
+
 ### 6. Run the pipeline
 
 ```bash
@@ -188,7 +190,8 @@ python meeting_pipeline.py "data/raw/LibriSpeech/dev-clean/1272/128104/1272-1281
 ## Current Limitations and Future Work
 
 - Improve transcript punctuation and sentence reconstruction.
-- Evaluate on natural multi-speaker meeting recordings.
+- Evaluate on more AMI meetings with full annotations (`evaluation/evaluate_ami_full.py`).
+- Compare end-to-end WER of VAD and speaker-turn segmentation (`evaluation/evaluate_pipeline_wer.py`).
 - Investigate overlapping speech, accents, and real-world background noise.
 - Integrate an instruction-tuned language model for meeting summaries and action-item extraction.
 

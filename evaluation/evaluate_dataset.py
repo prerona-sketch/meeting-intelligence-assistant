@@ -7,7 +7,8 @@ from jiwer import process_words
 from models.wav2vec_asr import Wav2Vec2ASR
 
 DATASET_PATH = Path("./data/raw/LibriSpeech/dev-clean")
-MODEL_PATH = "./wav2vec2-base-960h"
+MODEL_PATH = "facebook/wav2vec2-base-960h"
+NUM_FILES = int(sys.argv[1]) if len(sys.argv) > 1 else 500
 
 # Load the ASR model once
 asr = Wav2Vec2ASR(MODEL_PATH)
@@ -15,7 +16,7 @@ asr = Wav2Vec2ASR(MODEL_PATH)
 total_reference = []
 total_predictions = []
 
-audio_files = list(DATASET_PATH.rglob("*.flac"))[:20]
+audio_files = sorted(DATASET_PATH.rglob("*.flac"))[:NUM_FILES]
 
 if not audio_files:
     raise FileNotFoundError("No audio files found!")

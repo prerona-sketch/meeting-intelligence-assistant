@@ -10,7 +10,28 @@ from models.wav2vec_asr import Wav2Vec2ASR
 from models.diarization import SpeakerDiarizer
 
 
-MODEL_PATH = "./wav2vec2-base-960h"
+MODEL_PATH = "facebook/wav2vec2-base-960h"
+
+
+def turns_to_segments(turns, max_gap=0.5, max_length=30.0, min_length=0.2):
+    """Merge neighbouring turns by one speaker and split very long ones."""
+    merged = []
+    for turn in sorted(turns, key=lambda t: t["start"]):
+        last = merged[-1] if merged else None
+        if (last and last["speaker"] == turn["speaker"]
+                and turn["start"] - last["end"] <= max_gap):
+            last["end"] = max(last["end"], turn["end"])
+        else:
+            merged.append(dict(turn))
+
+    segments = []
+    for turn in merged:
+        start = turn["start"]
+        while turn["end"] - start >= min_length:
+            end = min(start + max_length, turn["end"])
+            segments.append({**turn, "start": start, "end": end})
+            start = end
+    return segments
 
 
 class MeetingPipeline:
@@ -25,7 +46,7 @@ class MeetingPipeline:
 
         print("\nMeeting pipeline initialized!")
 
-    def process(self, audio_path):
+    def process(self, audio_path, segmentation="vad"):
 
         # Load audio once
         audio, sample_rate = librosa.load(
@@ -36,16 +57,19 @@ class MeetingPipeline:
 
         # Step 1: Detect speech
         print("\nDetecting speech...")
-        speech_segments = self.vad.detect_speech(audio_path)
+        speech_segments = self.vad.detect_speech(audio)
 
         # Step 2: Identify speakers
         print("\nIdentifying speakers...")
-        speaker_segments = self.diarizer.diarize(audio_path)
+        speaker_segments = self.diarizer.diarize(audio)
 
         # Step 3: Transcribe speech segments
         print("\nTranscribing speech...\n")
 
         results = []
+
+        if segmentation == "turns":
+            speech_segments = turns_to_segments(speaker_segments)
 
         for segment in speech_segments:
 
@@ -120,6 +144,13 @@ if __name__ == "__main__":
         help="Path to the input audio file (.wav, .mp3, .flac)"
     )
 
+    parser.add_argument(
+        "--segmentation",
+        choices=["vad", "turns"],
+        default="vad",
+        help="Transcribe VAD segments (default) or diarization speaker turns"
+    )
+
     args = parser.parse_args()
 
     audio_path = Path(args.audio)
@@ -134,7 +165,7 @@ if __name__ == "__main__":
 
     pipeline = MeetingPipeline()
 
-    results = pipeline.process(str(audio_path))
+    results = pipeline.process(str(audio_path), args.segmentation)
 
     print("\n" + "=" * 55)
     print("MEETING TRANSCRIPT")
@@ -149,14 +180,14 @@ if __name__ == "__main__":
 
     print("\nTotal transcript segments:", len(results))
 
-    output_path = Path("data/processed") / f"{audio_path.stem}_transcript.json"
+    output_path = Path("data/processed") / f"{audio_path.stem}_{args.segmentation}_transcript.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(output_path, "w", encoding="utf-8") as file:
         json.dump(results, file, indent=4)
 
     print(f"\nTranscript saved to: {output_path}")
-    csv_path = Path("data/processed") / f"{audio_path.stem}_transcript.csv"
+    csv_path = Path("data/processed") / f"{audio_path.stem}_{args.segmentation}_transcript.csv"
 
     with open(csv_path, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(

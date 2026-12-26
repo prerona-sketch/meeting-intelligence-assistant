@@ -19,12 +19,11 @@ class SpeakerDiarizer:
 
     def diarize(self, audio_path):
 
-        # Load audio using librosa
-        audio, sample_rate = librosa.load(
-            audio_path,
-            sr=16000,
-            mono=True
-        )
+        # Accept a file path or audio already loaded at 16 kHz
+        if isinstance(audio_path, np.ndarray):
+            audio, sample_rate = audio_path, 16000
+        else:
+            audio, sample_rate = librosa.load(audio_path, sr=16000, mono=True)
 
         # Convert audio into a PyTorch waveform
         waveform = torch.from_numpy(

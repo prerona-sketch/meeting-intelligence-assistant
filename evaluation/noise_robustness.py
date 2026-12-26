@@ -9,7 +9,7 @@ from jiwer import process_words
 from models.wav2vec_asr import Wav2Vec2ASR
 
 DATASET_PATH = Path("./data/raw/LibriSpeech/dev-clean")
-MODEL_PATH = "./wav2vec2-base-960h"
+MODEL_PATH = "facebook/wav2vec2-base-960h"
 
 SNR_LEVELS = [20, 10, 5]
 NUM_FILES = 20

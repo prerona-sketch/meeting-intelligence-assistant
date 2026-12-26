@@ -2,7 +2,7 @@
 from models.wav2vec_asr import Wav2Vec2ASR
 from pathlib import Path
 
-MODEL_PATH = "./wav2vec2-base-960h"
+MODEL_PATH = "facebook/wav2vec2-base-960h"
 
 # Find the first audio file
 audio_files = list(

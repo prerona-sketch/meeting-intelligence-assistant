@@ -17,12 +17,11 @@ class VoiceActivityDetector:
 
     def detect_speech(self, audio_path):
 
-        # Load audio using librosa instead of torchaudio
-        audio, sr = librosa.load(
-            audio_path,
-            sr=16000,
-            mono=True
-        )
+        # Accept a file path or audio already loaded at 16 kHz
+        if isinstance(audio_path, np.ndarray):
+            audio, sr = audio_path, 16000
+        else:
+            audio, sr = librosa.load(audio_path, sr=16000, mono=True)
 
         # Convert NumPy array to PyTorch tensor
         audio_tensor = torch.from_numpy(
