@@ -124,6 +124,8 @@ Evaluated the pyannote diarization model on the ES2002a meeting recording from t
 
 Note: The AMI evaluation uses only regions covered by the available word-level RTTM annotations, not the entire meeting timeline, so false alarms outside those regions are not counted. The result should not be interpreted as full-recording DER.
 
+- ES2004a with full segment annotations and official UEM: **18.75% DER** (`evaluation/evaluate_ami_full.py`). The 9.60% ES2002a figure scored only word-annotated regions, so the two are not comparable.
+
 ### Integrated Pipeline
 
 Successfully integrated Silero VAD, Wav2Vec2 ASR, and pyannote speaker diarization into one executable pipeline.
