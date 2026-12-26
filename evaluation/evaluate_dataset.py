@@ -7,7 +7,7 @@ from jiwer import process_words
 from models.wav2vec_asr import Wav2Vec2ASR
 
 DATASET_PATH = Path("./data/raw/LibriSpeech/dev-clean")
-MODEL_PATH = "facebook/wav2vec2-base-960h"
+MODEL_PATH = "./wav2vec2-base-960h"
 NUM_FILES = int(sys.argv[1]) if len(sys.argv) > 1 else 500
 
 # Load the ASR model once

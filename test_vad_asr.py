@@ -8,7 +8,7 @@ from models.wav2vec_asr import Wav2Vec2ASR
 
 
 # Paths
-MODEL_PATH = "facebook/wav2vec2-base-960h"
+MODEL_PATH = "./wav2vec2-base-960h"
 DATASET_PATH = Path("./data/raw/LibriSpeech/dev-clean")
 
 # Find an audio file

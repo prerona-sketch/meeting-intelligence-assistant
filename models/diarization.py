@@ -12,7 +12,7 @@ class SpeakerDiarizer:
         print("Loading speaker diarization model...")
 
         self.pipeline = Pipeline.from_pretrained(
-            "pyannote/speaker-diarization-community-1"
+            "./pyannote-community-1"
         )
 
         print("Speaker diarization model loaded successfully!")

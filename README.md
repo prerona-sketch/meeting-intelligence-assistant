@@ -79,7 +79,7 @@ The dataset and generated audio files are not included in this repository.
 
 Evaluated Wav2Vec2 on a subset of 20 LibriSpeech recordings.
 
-- Earlier run on 20 unsorted files: 2.97% WER. To be re-measured on a sorted, larger subset (`python evaluation/evaluate_dataset.py 500`).
+- WER: **2.91%** on the first 500 sorted LibriSpeech dev-clean recordings.
 
 ### Synthetic Noise Robustness
 
@@ -179,7 +179,12 @@ hf auth login
 
 Never commit your Hugging Face access token.
 
-The Wav2Vec2 model downloads automatically on first run.
+Download both models into the project folder:
+
+```powershell
+hf download facebook/wav2vec2-base-960h --local-dir wav2vec2-base-960h --exclude "*.h5"
+hf download pyannote/speaker-diarization-community-1 --local-dir pyannote-community-1
+```
 
 ### 6. Run the pipeline
 

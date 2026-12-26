@@ -10,7 +10,7 @@ from models.wav2vec_asr import Wav2Vec2ASR
 from models.diarization import SpeakerDiarizer
 
 
-MODEL_PATH = "facebook/wav2vec2-base-960h"
+MODEL_PATH = "./wav2vec2-base-960h"
 
 
 def turns_to_segments(turns, max_gap=0.5, max_length=30.0, min_length=0.2):
