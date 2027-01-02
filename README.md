@@ -64,6 +64,7 @@ meeting-intelligence-assistant/
 |   |-- evaluate_ami_full.py
 |   |-- evaluate_pipeline_wer.py
 |   |-- compare_models.py
+|   |-- compare_ami_wer.py
 |-- data/
 |   |-- raw/
 |   |-- processed/
@@ -118,6 +119,24 @@ Both models transcribed the same 120 LibriSpeech dev-clean clips (up to 3 per sp
 | 5 dB SNR | 70.02% | **19.43%** |
 
 Wav2Vec2 did better on clean and lightly noisy audio; Whisper-base did much better in heavy noise. Whisper-base is integrated into the Streamlit web app (`app.py`) as the **Noisy (Whisper-base)** mode; the CLI pipeline (`meeting_pipeline.py`) still uses Wav2Vec2.
+
+### Wav2Vec2 vs Whisper-base on Real AMI Meetings
+
+Evaluated both models on 4 diverse meetings from the official AMI test split (`Mix-Headset.wav`, 92.3 minutes / 14,993 normalized reference words total) using `evaluation/compare_ami_wer.py`. Both models transcribed the **exact same packed Silero VAD chunks** (consecutive VAD segments merged up to 30 seconds for Whisper's window), and both manual references (`ami_public_manual_1.6.2` `*.words.xml`, ordered by start time) and hypotheses were normalized with Whisper's `EnglishTextNormalizer`. Overlap percentage is computed from the `ami_setup` word-level RTTMs (`%` of speech time with 2+ simultaneous speakers).
+
+| Meeting | Duration | Ref Words | Overlap | Wav2Vec2 WER (CPU Time) | Whisper-base WER (CPU Time) |
+|---|---:|---:|---:|---:|---:|
+| ES2004a | 17.5 min | 2,676 | 15.8% | 43.50% (249.1s) | **24.89%** (148.6s) |
+| IS1009a | 14.0 min | 1,951 | 13.6% | 42.13% (190.9s) | **25.37%** (104.9s) |
+| TS3003a | 25.1 min | 2,520 | 4.6% | 38.49% (312.5s) | **20.60%** (162.3s) |
+| EN2002a | 35.7 min | 7,846 | 27.4% | 58.25% (551.3s) | **45.20%** (371.2s) |
+| **Pooled** | **92.3 min** | **14,993** | — | **50.20%** (1,303.8s) | **34.86%** (787.0s) |
+| **Macro avg** | — | — | — | 45.59% | **29.02%** |
+
+Key takeaways:
+- **LibriSpeech reverses on real meetings:** Whisper-base outperformed Wav2Vec2 on every AMI meeting (**15.34 percentage points** lower pooled WER; **16.57 points** lower macro average) and ran **1.66× faster on CPU** (787.0s vs 1,303.8s).
+- **Substitutions drop 3×; deletions track overlap:** Across all 4 meetings, Whisper-base cut substitutions from **4,001 → 1,341** while deletions stayed almost identical (**3,243 vs 3,315**), concentrated in high-overlap meetings (`EN2002a` at 27.4% overlap accounts for ~2,200 deletions for both models).
+- **Note on comparability:** Because `Mix-Headset.wav` mixes all speakers into one channel and manual word references interleave overlapping speech by start time, these numbers are for controlled Wav2Vec2 vs Whisper-base comparison—not single-speaker AMI leaderboard benchmarks.
 
 ### Voice Activity Detection
 
@@ -233,6 +252,7 @@ streamlit run app.py
 
 ## Current Limitations and Future Work
 
+- Consider making Whisper-base the default ASR model for meetings (given the AMI WER and speed results above).
 - Improve transcript punctuation and sentence reconstruction.
 - Evaluate on more AMI meetings with full annotations (`evaluation/evaluate_ami_full.py`).
 - Compare end-to-end WER of VAD and speaker-turn segmentation (`evaluation/evaluate_pipeline_wer.py`).
