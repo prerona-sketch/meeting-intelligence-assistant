@@ -40,14 +40,37 @@ def whisper_transcribe(audio):
     return " ".join(texts).strip()
 
 
+def clear_results():
+    for key in ("results", "name", "mode", "selection_key"):
+        st.session_state.pop(key, None)
+
+
+def get_selection_key(upload, mode):
+    if upload is None:
+        return None
+    return (getattr(upload, "file_id", None), upload.name, upload.size, mode)
+
+
 st.title("Meeting Intelligence Assistant")
 st.write("Upload a recording to get a speaker-labelled transcript.")
 
-upload = st.file_uploader("Audio file (up to 2 minutes)", type=["wav", "mp3", "flac"])
-mode = st.radio("Audio quality", ["Normal (Wav2Vec2)", "Noisy (Whisper-base)"])
+upload = st.file_uploader(
+    "Audio file (up to 2 minutes)",
+    type=["wav", "mp3", "flac"],
+    on_change=clear_results,
+)
+mode = st.radio(
+    "Audio quality",
+    ["Normal (Wav2Vec2)", "Noisy (Whisper-base)"],
+    on_change=clear_results,
+)
+
+current_key = get_selection_key(upload, mode)
+if st.session_state.get("selection_key") != current_key:
+    clear_results()
 
 if upload and st.button("Transcribe"):
-    st.session_state.pop("results", None)
+    clear_results()
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"audio{Path(upload.name).suffix.lower()}"
         path.write_bytes(upload.getvalue())
@@ -61,16 +84,20 @@ if upload and st.button("Transcribe"):
                         transcribe=whisper_transcribe if mode.startswith("Noisy") else None,
                     )
                 st.session_state.name = Path(upload.name).stem
+                st.session_state.mode = mode
+                st.session_state.selection_key = current_key
         except Exception as error:
+            clear_results()
             st.error(f"Could not process this file: {error}")
 
-if "results" in st.session_state:
+if "results" in st.session_state and st.session_state.get("selection_key") == current_key:
     results = st.session_state.results
     name = st.session_state.name
     if not results:
         st.warning("No speech was found.")
     else:
         st.subheader(f"Transcript: {name}")
+        st.caption(f"Transcribed with: {st.session_state.mode}")
         for row in results:
             st.markdown(f"**{row['speaker']}** ({row['start']:.1f}s to {row['end']:.1f}s)")
             st.text(row["text"])

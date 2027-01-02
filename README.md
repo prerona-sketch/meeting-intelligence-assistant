@@ -4,12 +4,12 @@ An audio-processing project that combines automatic speech recognition, voice ac
 
 ## Features
 
-- **Speech Recognition:** Uses Wav2Vec2 (Base 960h) to convert speech into text.
+- **Speech Recognition:** Uses Wav2Vec2 (Base 960h) by default, with an optional Whisper-base mode for noisy audio in the Streamlit web app.
 - **Voice Activity Detection:** Uses Silero VAD to identify speech regions and timestamps.
 - **Speaker Diarization:** Uses pyannote.audio to identify speaker turns and assign speaker labels.
-- **Integrated Pipeline:** Combines VAD, ASR, and diarization into a single audio-processing workflow.
+- **Integrated Pipeline:** Combines diarization, VAD, and ASR into a single audio-processing workflow, splitting multi-speaker VAD segments at speaker-turn boundaries.
+- **Web Interface:** Includes a Streamlit app (`app.py`) for uploading recordings (up to 2 minutes), switching between Normal (Wav2Vec2) and Noisy (Whisper-base) modes, and downloading CSV/JSON transcripts.
 - **Evaluation:** Includes WER, synthetic noise robustness, and DER evaluation. Achieved 2.91% WER on 500 LibriSpeech recordings, 8.21% DER on a controlled three-speaker test and 18.75% DER on a full AMI meeting (ES2004a).
-
 - **Transcript Export:** Saves timestamped, speaker-labelled transcripts in both JSON and CSV formats.
 ## Architecture
 
@@ -29,7 +29,7 @@ Speech Recognition (Wav2Vec2)
 Speaker-labelled Transcript
 ```
 
-The pipeline associates each detected speech segment with the speaker segment having the greatest temporal overlap.
+Single-speaker VAD segments are kept intact to avoid clipping word boundaries. When multiple speakers talk inside a single VAD segment, the segment is split along the diarization turn boundaries; simultaneous overlapping speech is labelled with all active speakers joined by ` + ` (for example, `SPEAKER_00 + SPEAKER_01`) instead of assigning all words to one speaker.
 
 ## Tech Stack
 
@@ -37,8 +37,10 @@ The pipeline associates each detected speech segment with the speaker segment ha
 - PyTorch
 - Hugging Face Transformers
 - Wav2Vec2
+- Whisper-base (optional noisy-audio mode in `app.py`)
 - Silero VAD
 - pyannote.audio
+- Streamlit
 - Librosa
 - NumPy
 - SoundFile
@@ -65,13 +67,17 @@ meeting-intelligence-assistant/
 |-- data/
 |   |-- raw/
 |   |-- processed/
+|-- app.py
 |-- meeting_pipeline.py
 |-- create_multispeaker_test.py
+|-- tests/
+|   |-- test_pipeline_logic.py
 |-- test_asr.py
 |-- test_vad.py
 |-- test_vad_asr.py
 |-- test_diarization.py
 |-- requirements.txt
+|-- LICENSE
 |-- README.md
 ```
 
@@ -111,7 +117,7 @@ Both models transcribed the same 120 LibriSpeech dev-clean clips (up to 3 per sp
 | 10 dB SNR | 28.07% | **11.08%** |
 | 5 dB SNR | 70.02% | **19.43%** |
 
-Wav2Vec2 did better on clean and lightly noisy audio; Whisper-base did much better in heavy noise. Whisper is not yet part of the pipeline.
+Wav2Vec2 did better on clean and lightly noisy audio; Whisper-base did much better in heavy noise. Whisper-base is integrated into the Streamlit web app (`app.py`) as the **Noisy (Whisper-base)** mode; the CLI pipeline (`meeting_pipeline.py`) still uses Wav2Vec2.
 
 ### Voice Activity Detection
 
@@ -200,19 +206,29 @@ hf auth login
 
 Never commit your Hugging Face access token.
 
-Download both models into the project folder:
+Download the required models into the project folder:
 
 ```powershell
 hf download facebook/wav2vec2-base-960h --local-dir wav2vec2-base-960h --exclude "*.h5"
 hf download pyannote/speaker-diarization-community-1 --local-dir pyannote-community-1
-# Only needed for evaluation/compare_models.py
+# Needed for the Streamlit noisy-audio mode (app.py) and evaluation/compare_models.py
 hf download openai/whisper-base --local-dir whisper-base --include "*.json" --include "*.txt" --include "model.safetensors"
 ```
 
 ### 6. Run the pipeline
 
+CLI:
+
 ```bash
 python meeting_pipeline.py "data/raw/LibriSpeech/dev-clean/1272/128104/1272-128104-0000.flac"
+# Or transcribe diarization turns directly instead of speaker-split VAD segments:
+python meeting_pipeline.py --segmentation turns "path/to/audio.wav"
+```
+
+Web interface (Streamlit):
+
+```bash
+streamlit run app.py
 ```
 
 ## Current Limitations and Future Work
@@ -226,3 +242,7 @@ python meeting_pipeline.py "data/raw/LibriSpeech/dev-clean/1272/128104/1272-1281
 ## Notes
 
 The reported metrics are from specific subsets and controlled experiments, not benchmarks on the complete LibriSpeech dataset or real-world meeting recordings.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.

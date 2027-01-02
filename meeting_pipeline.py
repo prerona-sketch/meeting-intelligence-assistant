@@ -34,6 +34,78 @@ def turns_to_segments(turns, max_gap=0.5, max_length=30.0, min_length=0.2):
     return segments
 
 
+def align_vad_with_speakers(speech_segments, speaker_segments, min_length=0.2):
+    """Split VAD speech segments at speaker-turn boundaries so mixed turns keep their labels.
+
+    Single-speaker VAD segments are kept intact to avoid clipping word edges.
+    When multiple speakers overlap a VAD segment, it is split at turn boundaries;
+    simultaneous overlap slices of at least ``min_length`` seconds are labelled
+    with all active speakers joined by ``" + "`` instead of attributing everything
+    to one speaker.
+    """
+    aligned = []
+    for seg in speech_segments:
+        v_start = float(seg["start"])
+        v_end = float(seg["end"])
+        if v_end <= v_start:
+            continue
+
+        overlapping = []
+        for turn in speaker_segments:
+            t_start = max(v_start, float(turn["start"]))
+            t_end = min(v_end, float(turn["end"]))
+            if t_end > t_start:
+                overlapping.append((t_start, t_end, str(turn["speaker"])))
+
+        if not overlapping:
+            aligned.append({"start": v_start, "end": v_end, "speaker": "UNKNOWN"})
+            continue
+
+        speakers = {speaker for _, _, speaker in overlapping}
+        if len(speakers) == 1:
+            speaker = next(iter(speakers))
+            aligned.append({"start": v_start, "end": v_end, "speaker": speaker})
+            continue
+
+        # Multiple speakers occur inside this VAD segment: split on turn boundaries.
+        boundaries = sorted({v_start, v_end} | {t for s, e, _ in overlapping for t in (s, e)})
+        pieces = []
+        for b_start, b_end in zip(boundaries, boundaries[1:]):
+            if b_end - b_start < min_length - 1e-6:
+                continue
+            active = sorted({
+                speaker
+                for s, e, speaker in overlapping
+                if s < b_end and e > b_start
+            })
+            if not active:
+                label = "UNKNOWN"
+            elif len(active) == 1:
+                label = active[0]
+            else:
+                label = " + ".join(active)
+
+            if pieces and pieces[-1]["speaker"] == label and abs(b_start - pieces[-1]["end"]) <= 1e-6:
+                pieces[-1]["end"] = round(b_end, 3)
+            else:
+                pieces.append({
+                    "start": round(b_start, 3),
+                    "end": round(b_end, 3),
+                    "speaker": label,
+                })
+
+        if pieces:
+            aligned.extend(pieces)
+        else:
+            aligned.append({
+                "start": v_start,
+                "end": v_end,
+                "speaker": " + ".join(sorted(speakers)),
+            })
+
+    return aligned
+
+
 class MeetingPipeline:
 
     def __init__(self):
@@ -63,6 +135,9 @@ class MeetingPipeline:
 
     def process(self, audio_path, segmentation="vad", transcribe=None):
 
+        if segmentation not in ("vad", "turns"):
+            raise ValueError(f"Unsupported segmentation mode: {segmentation}")
+
         transcribe = transcribe or self.transcribe_wav2vec
 
         # Load audio once
@@ -72,23 +147,24 @@ class MeetingPipeline:
             mono=True
         )
 
-        # Step 1: Detect speech
-        print("\nDetecting speech...")
-        speech_segments = self.vad.detect_speech(audio)
-
-        # Step 2: Identify speakers
+        # Step 1: Identify speakers
         print("\nIdentifying speakers...")
         speaker_segments = self.diarizer.diarize(audio)
 
-        # Step 3: Transcribe speech segments
+        # Step 2: Build speaker-aligned speech segments
+        if segmentation == "vad":
+            print("\nDetecting speech...")
+            speech_segments = self.vad.detect_speech(audio)
+            segments = align_vad_with_speakers(speech_segments, speaker_segments)
+        else:
+            segments = turns_to_segments(speaker_segments)
+
+        # Step 3: Transcribe each segment
         print("\nTranscribing speech...\n")
 
         results = []
 
-        if segmentation == "turns":
-            speech_segments = turns_to_segments(speaker_segments)
-
-        for segment in speech_segments:
+        for segment in segments:
 
             start = int(segment["start"] * sample_rate)
             end = int(segment["end"] * sample_rate)
@@ -100,26 +176,10 @@ class MeetingPipeline:
 
             transcription = transcribe(speech_audio)
 
-            # Step 4: Assign speaker using maximum time overlap
-            best_speaker = "UNKNOWN"
-            max_overlap = 0.0
-
-            for speaker_segment in speaker_segments:
-
-                overlap = max(
-                    0,
-                    min(segment["end"], speaker_segment["end"])
-                    - max(segment["start"], speaker_segment["start"])
-                )
-
-                if overlap > max_overlap:
-                    max_overlap = overlap
-                    best_speaker = speaker_segment["speaker"]
-
             results.append({
                 "start": segment["start"],
                 "end": segment["end"],
-                "speaker": best_speaker,
+                "speaker": segment["speaker"],
                 "text": transcription
             })
 
@@ -142,7 +202,7 @@ if __name__ == "__main__":
         "--segmentation",
         choices=["vad", "turns"],
         default="vad",
-        help="Transcribe VAD segments (default) or diarization speaker turns"
+        help="Transcribe speaker-split VAD segments (default) or diarization speaker turns"
     )
 
     args = parser.parse_args()
