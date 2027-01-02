@@ -46,7 +46,24 @@ class MeetingPipeline:
 
         print("\nMeeting pipeline initialized!")
 
-    def process(self, audio_path, segmentation="vad"):
+    def transcribe_wav2vec(self, speech_audio):
+        inputs = self.asr.processor(
+            speech_audio, sampling_rate=16000,
+            return_tensors="pt", padding=True
+        )
+        with torch.no_grad():
+            logits = self.asr.model(inputs.input_values.to(self.asr.device)).logits
+        ids = torch.argmax(logits, dim=-1)
+        text = self.asr.processor.batch_decode(ids)[0].strip().lower()
+        if text:
+            text = text[0].upper() + text[1:]
+            if text[-1] not in ".!?":
+                text += "."
+        return text
+
+    def process(self, audio_path, segmentation="vad", transcribe=None):
+
+        transcribe = transcribe or self.transcribe_wav2vec
 
         # Load audio once
         audio, sample_rate = librosa.load(
@@ -81,30 +98,7 @@ class MeetingPipeline:
             if len(speech_audio) == 0:
                 continue
 
-            inputs = self.asr.processor(
-                speech_audio,
-                sampling_rate=16000,
-                return_tensors="pt",
-                padding=True
-            )
-
-            input_values = inputs.input_values.to(self.asr.device)
-
-            with torch.no_grad():
-                logits = self.asr.model(input_values).logits
-
-            predicted_ids = torch.argmax(logits, dim=-1)
-
-            transcription = self.asr.processor.batch_decode(
-                predicted_ids
-            )[0]
-            transcription = transcription.strip().lower()
-
-            if transcription:
-                transcription = transcription[0].upper() + transcription[1:]
-
-                if transcription[-1] not in ".!?":
-                    transcription += "."
+            transcription = transcribe(speech_audio)
 
             # Step 4: Assign speaker using maximum time overlap
             best_speaker = "UNKNOWN"

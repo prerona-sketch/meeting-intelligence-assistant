@@ -10,3 +10,5 @@ scipy==1.18.1
 jiwer==4.0.0
 silero-vad==6.3
 pyannote.audio==4.1.0
+
+streamlit
