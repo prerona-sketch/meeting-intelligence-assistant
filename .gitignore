@@ -34,3 +34,5 @@ Thumbs.db
 pyannote-community-1/
 
 benchmark_test/
+
+whisper-base/

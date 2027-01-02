@@ -8,10 +8,12 @@ An audio-processing project that combines automatic speech recognition, voice ac
 - **Voice Activity Detection:** Uses Silero VAD to identify speech regions and timestamps.
 - **Speaker Diarization:** Uses pyannote.audio to identify speaker turns and assign speaker labels.
 - **Integrated Pipeline:** Combines VAD, ASR, and diarization into a single audio-processing workflow.
-- **Evaluation:** Includes WER, synthetic noise robustness, and DER evaluation. Achieved 8.21% DER on a controlled three-speaker LibriSpeech test and 9.60% DER on annotated regions of a real AMI meeting recording.
+- **Evaluation:** Includes WER, synthetic noise robustness, and DER evaluation. Achieved 2.91% WER on 500 LibriSpeech recordings, 8.21% DER on a controlled three-speaker test and 18.75% DER on a full AMI meeting (ES2004a).
+
 - **Transcript Export:** Saves timestamped, speaker-labelled transcripts in both JSON and CSV formats.
 ## Architecture
 
+```text
 Audio Input
     |
     v
@@ -25,6 +27,7 @@ Speech Recognition (Wav2Vec2)
     |
     v
 Speaker-labelled Transcript
+```
 
 The pipeline associates each detected speech segment with the speaker segment having the greatest temporal overlap.
 
@@ -43,6 +46,7 @@ The pipeline associates each detected speech segment with the speaker segment ha
 
 ## Project Structure
 
+```text
 meeting-intelligence-assistant/
 |-- models/
 |   |-- wav2vec_asr.py
@@ -55,6 +59,9 @@ meeting-intelligence-assistant/
 |   |-- wer.py
 |   |-- evaluate_der.py
 |   |-- evaluate_ami_der.py
+|   |-- evaluate_ami_full.py
+|   |-- evaluate_pipeline_wer.py
+|   |-- compare_models.py
 |-- data/
 |   |-- raw/
 |   |-- processed/
@@ -66,18 +73,17 @@ meeting-intelligence-assistant/
 |-- test_diarization.py
 |-- requirements.txt
 |-- README.md
+```
 
 ## Dataset
 
-Experiments were conducted using the LibriSpeech dev-clean dataset.
+Experiments were conducted using the LibriSpeech dev-clean dataset. Meeting diarization was evaluated on the AMI corpus.
 
 The dataset and generated audio files are not included in this repository.
 
 ## Experiments and Results
 
 ### Speech Recognition
-
-Evaluated Wav2Vec2 on a subset of 20 LibriSpeech recordings.
 
 - WER: **2.91%** on the first 500 sorted LibriSpeech dev-clean recordings.
 
@@ -93,6 +99,19 @@ Evaluated ASR performance using clean audio and artificially added Gaussian nois
 | 5 dB SNR | 73.21% |
 
 The results show that recognition error increases as synthetic noise becomes stronger.
+
+### Wav2Vec2 vs Whisper-base in Noise
+
+Both models transcribed the same 120 LibriSpeech dev-clean clips (up to 3 per speaker), with the same synthetic Gaussian noise (`evaluation/compare_models.py`).
+
+| Condition | Wav2Vec2 WER | Whisper-base WER |
+|---|---:|---:|
+| Clean | **2.87%** | 4.50% |
+| 20 dB SNR | **3.72%** | 4.85% |
+| 10 dB SNR | 28.07% | **11.08%** |
+| 5 dB SNR | 70.02% | **19.43%** |
+
+Wav2Vec2 did better on clean and lightly noisy audio; Whisper-base did much better in heavy noise. Whisper is not yet part of the pipeline.
 
 ### Voice Activity Detection
 
@@ -186,6 +205,8 @@ Download both models into the project folder:
 ```powershell
 hf download facebook/wav2vec2-base-960h --local-dir wav2vec2-base-960h --exclude "*.h5"
 hf download pyannote/speaker-diarization-community-1 --local-dir pyannote-community-1
+# Only needed for evaluation/compare_models.py
+hf download openai/whisper-base --local-dir whisper-base --include "*.json" --include "*.txt" --include "model.safetensors"
 ```
 
 ### 6. Run the pipeline
